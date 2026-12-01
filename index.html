@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>묶음 옵션 상세페이지 생성기 (1000px)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Serif Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #eef0f3;
+      color: #222222;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-serif-brand {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Export Canvas Exact Styling (1000px fixed width, auto height) */
+    #export-canvas {
+      width: 1000px;
+      min-height: 560px;
+      height: auto;
+      background-color: #f4f4f4;
+      box-sizing: border-box;
+      transform-origin: top center;
+      transition: background-color 0.2s ease;
+    }
+
+    /* Drag and drop visual cues */
+    .drag-item {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .drag-item.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .drag-item.drag-over {
+      outline: 2px dashed #2563eb;
+      outline-offset: 6px;
+      border-radius: 16px;
+      background-color: rgba(37, 99, 235, 0.04);
+    }
+
+    .sidebar-item.dragging {
+      opacity: 0.4;
+      background-color: #f8fafc;
+    }
+    .sidebar-item.drag-over {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Range input styling */
+    input[type="range"] {
+      accent-color: #111827;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-gray-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-gray-900 mb-2">확인</h3>
+      <p id="confirm-message" class="text-sm text-gray-600 mb-6 leading-relaxed">진행하시겠습니까?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition">취소</button>
+        <button id="confirm-ok" class="px-4 py-2 text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-xl transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT SIDEBAR: Controls & Batch Editor -->
+  <aside class="w-full lg:w-[450px] xl:w-[480px] bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col lg:h-screen lg:sticky lg:top-0 z-20 shadow-xs">
+    
+    <!-- App Header -->
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-white">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+          1000
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-gray-900 leading-tight">묶음 옵션 상세페이지 생성기</h1>
+          <p class="text-xs text-gray-500">가로 1000px 고정 · 세로 자동 확장</p>
+        </div>
+      </div>
+      <button id="btn-reset-all" class="text-xs text-gray-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition flex items-center gap-1" title="전체 초기화">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>초기화</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Controls Area -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- 1. 상단 타이틀 & 하단 로고 설정 -->
+      <section class="space-y-3.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i> 1. 상단 제목 및 로고 설정
+        </h2>
+
+        <!-- 대제목 -->
+        <div class="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="input-main-title" class="text-xs font-semibold text-gray-700">대제목</label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-gray-400">크기</span>
+              <input type="number" id="num-main-size" min="20" max="72" value="44" class="w-14 text-right text-xs font-semibold bg-white border border-gray-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-gray-900" />
+              <span class="text-[11px] text-gray-400">px</span>
+            </div>
+          </div>
+          <input type="text" id="input-main-title" value="로이드 베이직 & 샤인 10K 귀걸이" placeholder="대제목을 입력하세요"
+            class="w-full px-3 py-2 text-sm font-medium bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition" />
+          <input type="range" id="range-main-size" min="20" max="72" value="44" class="w-full h-1.5 bg-gray-200 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 소제목 -->
+        <div class="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <label for="input-sub-title" class="text-xs font-semibold text-gray-700">소제목</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input type="checkbox" id="chk-auto-count" checked class="rounded border-gray-300 text-gray-900 focus:ring-0 w-3.5 h-3.5" />
+                <span class="text-[11px] text-gray-500">옵션 개수 자동 반영</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-gray-400">크기</span>
+              <input type="number" id="num-sub-size" min="14" max="56" value="33" class="w-14 text-right text-xs font-semibold bg-white border border-gray-200 rounded-lg px-1.5 py-1 focus:outline-none focus:border-gray-900" />
+              <span class="text-[11px] text-gray-400">px</span>
+            </div>
+          </div>
+          <input type="text" id="input-sub-title" value="(0종 택1)" placeholder="예: (6종 택1)"
+            class="w-full px-3 py-2 text-sm font-medium bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition" />
+          <input type="range" id="range-sub-size" min="14" max="56" value="33" class="w-full h-1.5 bg-gray-200 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 배경색 & 하단 브랜드 푸터 -->
+        <div class="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-700">상세페이지 배경색</span>
+            <div class="flex items-center gap-2">
+              <button type="button" data-bg="#f4f4f4" class="bg-preset w-6 h-6 rounded-full border border-gray-300 shadow-2xs" style="background:#f4f4f4" title="기본 연그레이 (#F4F4F4)"></button>
+              <button type="button" data-bg="#f2f2f2" class="bg-preset w-6 h-6 rounded-full border border-gray-300 shadow-2xs" style="background:#f2f2f2" title="쿨그레이 (#F2F2F2)"></button>
+              <button type="button" data-bg="#ffffff" class="bg-preset w-6 h-6 rounded-full border border-gray-300 shadow-2xs" style="background:#ffffff" title="화이트 (#FFFFFF)"></button>
+              <button type="button" data-bg="#f7f3ef" class="bg-preset w-6 h-6 rounded-full border border-gray-300 shadow-2xs" style="background:#f7f3ef" title="웜 아이보리 (#F7F3EF)"></button>
+              <input type="color" id="input-bg-color" value="#f4f4f4" class="w-7 h-7 rounded-lg border border-gray-200 cursor-pointer bg-transparent p-0" />
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-gray-200/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-show-footer" checked class="rounded border-gray-300 text-gray-900 focus:ring-0 w-4 h-4" />
+                <span class="text-xs font-semibold text-gray-700">하단 브랜드 로고 문구 표시</span>
+              </label>
+            </div>
+            <div id="footer-inputs-wrap" class="grid grid-cols-2 gap-2">
+              <input type="text" id="input-footer-main" value="LLOYD" placeholder="메인 브랜드명 (예: LLOYD)" class="px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-gray-900" />
+              <input type="text" id="input-footer-sub" value="THE GIFT" placeholder="서브 문구 (예: THE GIFT)" class="px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-gray-900" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 텍스트 일괄 입력 (엔터 기준 1, 2, 3... 자동 매칭) -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+            <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> 2. 상품명 · 품번 일괄 입력 (엔터 구분)
+          </h2>
+          <span class="text-[11px] text-gray-400">순번 1, 2, 3... 자동 부여</span>
+        </div>
+
+        <div class="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200/80 space-y-3">
+          <!-- 상품명 일괄 입력창 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="textarea-names" class="text-xs font-semibold text-gray-700">상품명 일괄 입력 (줄바꿈 기준)</label>
+              <span id="name-line-count" class="text-[11px] font-mono text-gray-400">0줄</span>
+            </div>
+            <textarea id="textarea-names" rows="4"
+              placeholder="엔터(줄바꿈)로 구분해 입력하면 1, 2, 3번 순서대로 들어갑니다.&#10;예시:&#10;큐빅 하프 14K 핀 귀걸이&#10;멜팅 하프 14K 핀 귀걸이&#10;스퀘어 하프 14K 핀 귀걸이"
+              class="w-full px-3 py-2 text-xs leading-relaxed bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition resize-y"></textarea>
+          </div>
+
+          <!-- 품번 일괄 입력창 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="textarea-skus" class="text-xs font-semibold text-gray-700">품번 일괄 입력 (상품명 아래 작은 글씨)</label>
+              <span id="sku-line-count" class="text-[11px] font-mono text-gray-400">0줄</span>
+            </div>
+            <textarea id="textarea-skus" rows="4"
+              placeholder="엔터(줄바꿈)로 구분해 품번을 입력하세요.&#10;예시:&#10;LPXL1002X&#10;LPXL1010X&#10;LPXL1006X"
+              class="w-full px-3 py-2 text-xs leading-relaxed bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition resize-y"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 이미지 일괄 업로드 & 순서/확대축소 조정 -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+            <i data-lucide="images" class="w-3.5 h-3.5"></i> 3. 옵션 이미지 업로드 및 순서·크기 조정
+          </h2>
+          <span id="item-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gray-900 text-white">총 0개</span>
+        </div>
+
+        <!-- Bulk Dropzone -->
+        <div id="bulk-dropzone" class="border-2 border-dashed border-gray-300 hover:border-gray-900 bg-gray-50/60 hover:bg-gray-100/70 rounded-2xl p-4 text-center cursor-pointer transition group">
+          <input type="file" id="bulk-file-input" multiple accept="image/*" class="hidden" />
+          <div class="w-9 h-9 rounded-full bg-white shadow-xs border border-gray-200 flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-gray-700"></i>
+          </div>
+          <p class="text-xs font-bold text-gray-800">클릭하거나 상품 이미지를 일괄 드래그하세요</p>
+          <p class="text-[11px] text-gray-500 mt-0.5">선택한 순서대로 1번부터 빈 슬롯 또는 새 옵션에 채워집니다</p>
+        </div>
+
+        <!-- Quick Actions Bar -->
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-add-empty" class="flex-1 py-2 px-3 bg-white border border-gray-200 hover:border-gray-900 text-gray-700 hover:text-gray-900 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 shadow-2xs">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 빈 옵션 슬롯 추가
+          </button>
+          <select id="select-img-fit" class="py-2 px-2.5 text-xs font-medium bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-gray-900" title="이미지 채우기 기준">
+            <option value="contain" selected>여백 유지 맞춤</option>
+            <option value="cover">카드 꽉 채우기</option>
+          </select>
+        </div>
+
+        <!-- Draggable Option Cards List -->
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] font-semibold text-gray-500">옵션 카드 목록 (드래그 시 순번 자동 재정렬)</span>
+        </div>
+        <div id="options-editor-list" class="space-y-2.5">
+          <!-- Dynamically populated option cards -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Export Action Bar -->
+    <div class="p-4 bg-white border-t border-gray-200">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-download-jpg" class="py-3 px-3 bg-gray-900 hover:bg-gray-800 active:scale-[0.99] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+          <span>JPG 다운로드 (1000px)</span>
+        </button>
+        <button id="btn-download-png" class="py-3 px-3 bg-white hover:bg-gray-50 active:scale-[0.99] text-gray-900 border border-gray-300 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+          <i data-lucide="file-image" class="w-4 h-4 shrink-0"></i>
+          <span>PNG 다운로드 (1000px)</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT AREA: Live 1000px Preview Stage -->
+  <main class="flex-1 flex flex-col min-w-0 bg-[#e5e7eb]">
+    <!-- Preview Top Toolbar -->
+    <div class="bg-white/95 backdrop-blur-md border-b border-gray-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          실시간 1000px 미리보기
+        </span>
+        <span id="canvas-dimensions-label" class="text-xs font-mono font-semibold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-lg">
+          1000px × 560px
+        </span>
+        <span class="hidden xl:inline text-[11px] text-gray-400">
+          * 이미지 위에서 휠(확대/축소) 및 드래그(위치 이동) · 하단 캡션 드래그(카드 순서 변경)
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="hidden sm:inline">화면 배율:</span>
+        <button id="btn-zoom-fit" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition">화면 맞춤</button>
+        <button id="btn-zoom-100" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition">100% 원본</button>
+        <span id="zoom-percent-label" class="font-mono font-semibold text-gray-700 w-11 text-right">100%</span>
+      </div>
+    </div>
+
+    <!-- Scrollable Canvas Viewport -->
+    <div id="preview-viewport" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+      <!-- Wrapper that reserves scaled height cleanly -->
+      <div id="canvas-scale-wrapper" class="relative flex justify-center">
+        
+        <!-- ACTUAL 1000PX EXPORTABLE CANVAS -->
+        <div id="export-canvas" class="shadow-xl select-none" style="padding: 96px 70px 84px 70px;">
+          
+          <!-- Header: Main Title & Subtitle -->
+          <header class="text-center mb-[64px]">
+            <h1 id="preview-main-title" class="font-bold text-[#333333] tracking-[-0.03em] leading-[1.28] break-keep" style="font-size: 44px;">
+              로이드 베이직 &amp; 샤인 10K 귀걸이
+            </h1>
+            <p id="preview-sub-title" class="font-medium text-[#444444] tracking-[-0.02em] leading-[1.35] mt-[10px]" style="font-size: 33px;">
+              (0종 택1)
+            </p>
+          </header>
+
+          <!-- 2-Column Options Grid (1000 - 140 = 860px; 2 cols with 36px gap -> 412px each) -->
+          <div id="preview-grid" class="grid grid-cols-2 gap-x-[36px] gap-y-[44px]">
+            <!-- Option cards rendered dynamically here -->
+          </div>
+
+          <!-- Optional Brand Footer -->
+          <footer id="preview-footer" class="mt-[84px] text-center">
+            <div id="preview-footer-main" class="font-serif-brand text-[38px] font-semibold tracking-[0.06em] text-[#888888] leading-none">
+              LLOYD
+            </div>
+            <div id="preview-footer-sub" class="font-serif-brand text-[13px] font-semibold tracking-[0.22em] text-[#969696] mt-[5px]">
+              THE GIFT
+            </div>
+          </footer>
+
+        </div>
+        <!-- END ACTUAL 1000PX EXPORTABLE CANVAS -->
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Bundled Option Detail Page Generator (1000px fixed width, auto height)
+     * - Starts completely clean with 0 pre-loaded dummy images
+     * - Batch textarea input (Enter-separated) for Option Names & SKUs
+     * - Automatic sequential numbering (1, 2, 3...) on add, delete, or drag reorder
+     * - Per-option image zoom (50% ~ 200%) & X/Y offset adjustment
+     * - Pure HTML5 Canvas 2D precision renderer for exact 1000px JPG/PNG output
+     */
+
+    const state = {
+      mainTitle: '로이드 베이직 & 샤인 10K 귀걸이',
+      mainTitleSize: 44,
+      subTitle: '(0종 택1)',
+      subTitleSize: 33,
+      autoCountSubtitle: true,
+      bgColor: '#f4f4f4',
+      imageFit: 'contain',
+      showFooter: true,
+      footerMain: 'LLOYD',
+      footerSub: 'THE GIFT',
+      zoomMode: 'fit', // 'fit' | '100'
+      items: [] // Each item: { id, image, name, sku, zoom, offsetX, offsetY }
+    };
+
+    let draggedIndex = null;
+
+    // DOM References
+    const elMainTitleInput = document.getElementById('input-main-title');
+    const elMainSizeNum = document.getElementById('num-main-size');
+    const elMainSizeRange = document.getElementById('range-main-size');
+    const elSubTitleInput = document.getElementById('input-sub-title');
+    const elSubSizeNum = document.getElementById('num-sub-size');
+    const elSubSizeRange = document.getElementById('range-sub-size');
+    const elChkAutoCount = document.getElementById('chk-auto-count');
+
+    const elTextareaNames = document.getElementById('textarea-names');
+    const elTextareaSkus = document.getElementById('textarea-skus');
+    const elNameLineCount = document.getElementById('name-line-count');
+    const elSkuLineCount = document.getElementById('sku-line-count');
+
+    const elBulkDropzone = document.getElementById('bulk-dropzone');
+    const elBulkFileInput = document.getElementById('bulk-file-input');
+    const elOptionsEditorList = document.getElementById('options-editor-list');
+    const elItemCountBadge = document.getElementById('item-count-badge');
+
+    const elInputBgColor = document.getElementById('input-bg-color');
+    const elSelectImgFit = document.getElementById('select-img-fit');
+    const elChkShowFooter = document.getElementById('chk-show-footer');
+    const elInputFooterMain = document.getElementById('input-footer-main');
+    const elInputFooterSub = document.getElementById('input-footer-sub');
+    const elFooterInputsWrap = document.getElementById('footer-inputs-wrap');
+
+    const elExportCanvas = document.getElementById('export-canvas');
+    const elPreviewMainTitle = document.getElementById('preview-main-title');
+    const elPreviewSubTitle = document.getElementById('preview-sub-title');
+    const elPreviewGrid = document.getElementById('preview-grid');
+    const elPreviewFooter = document.getElementById('preview-footer');
+    const elPreviewFooterMain = document.getElementById('preview-footer-main');
+    const elPreviewFooterSub = document.getElementById('preview-footer-sub');
+
+    const elPreviewViewport = document.getElementById('preview-viewport');
+    const elScaleWrapper = document.getElementById('canvas-scale-wrapper');
+    const elCanvasDimLabel = document.getElementById('canvas-dimensions-label');
+    const elZoomPercentLabel = document.getElementById('zoom-percent-label');
+
+    // Toast notification helper
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-gray-900 text-white border-gray-800'
+        : type === 'error'
+        ? 'bg-red-600 text-white border-red-500'
+        : 'bg-gray-800 text-white border-gray-700';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    // Custom Confirm Modal (No window.confirm)
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          resolve(result);
+        };
+
+        document.getElementById('confirm-ok').onclick = () => cleanup(true);
+        document.getElementById('confirm-cancel').onclick = () => cleanup(false);
+      });
+    }
+
+    // HTML Escape utility
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Parse lines from textarea (preserves intentional blank lines between items while ignoring trailing empty newline)
+    function parseTextareaLines(rawText) {
+      if (!rawText) return [];
+      const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+      while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+        lines.pop();
+      }
+      return lines.map(l => l.trim());
+    }
+
+    // Sync batch textareas (names & SKUs) with state.items 1:1
+    function syncBatchTextsToItems() {
+      const nameLines = parseTextareaLines(elTextareaNames.value);
+      const skuLines = parseTextareaLines(elTextareaSkus.value);
+
+      elNameLineCount.textContent = `${nameLines.length}줄`;
+      elSkuLineCount.textContent = `${skuLines.length}줄`;
+
+      const maxTextLines = Math.max(nameLines.length, skuLines.length);
+
+      // Automatically expand option slots if user pasted more lines than current slots
+      while (state.items.length < maxTextLines) {
+        state.items.push({
+          id: `opt-${Date.now()}-${state.items.length}-${Math.random().toString(36).slice(2, 6)}`,
+          image: '',
+          name: '',
+          sku: '',
+          zoom: 100,
+          offsetX: 0,
+          offsetY: 0
+        });
+      }
+
+      // Trim trailing empty slots if they have neither image nor text
+      while (
+        state.items.length > maxTextLines &&
+        !state.items[state.items.length - 1].image &&
+        !state.items[state.items.length - 1].userCreatedEmpty
+      ) {
+        state.items.pop();
+      }
+
+      // Apply 1:1 line mapping
+      state.items.forEach((item, idx) => {
+        item.name = nameLines[idx] !== undefined ? nameLines[idx] : '';
+        item.sku = skuLines[idx] !== undefined ? skuLines[idx] : '';
+      });
+
+      renderAll();
+    }
+
+    // Sync state.items text back to batch textareas (used when reordering cards)
+    function syncItemsToBatchTextareas() {
+      const names = state.items.map(item => item.name || '');
+      const skus = state.items.map(item => item.sku || '');
+
+      // Trim trailing empty entries so textareas stay clean
+      while (names.length > 0 && names[names.length - 1] === '') names.pop();
+      while (skus.length > 0 && skus[skus.length - 1] === '') skus.pop();
+
+      elTextareaNames.value = names.join('\n');
+      elTextareaSkus.value = skus.join('\n');
+      elNameLineCount.textContent = `${names.length}줄`;
+      elSkuLineCount.textContent = `${skus.length}줄`;
+    }
+
+    // Reorder option cards and update textareas + auto numbering
+    function moveItem(fromIndex, toIndex) {
+      if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
+      if (fromIndex < 0 || fromIndex >= state.items.length || toIndex < 0 || toIndex >= state.items.length) return;
+      const [moved] = state.items.splice(fromIndex, 1);
+      state.items.splice(toIndex, 0, moved);
+      syncItemsToBatchTextareas();
+      renderAll();
+    }
+
+    // Update Canvas Scale to fit viewport while keeping exact 1000px export dimensions
+    function updateCanvasScale() {
+      elExportCanvas.style.transform = 'none';
+      const naturalHeight = elExportCanvas.offsetHeight;
+      elCanvasDimLabel.textContent = `1000px × ${naturalHeight}px`;
+
+      const viewportWidth = elPreviewViewport.clientWidth - (window.innerWidth < 640 ? 32 : 64);
+      let scale = 1;
+
+      if (state.zoomMode === 'fit' && viewportWidth < 1000) {
+        scale = Math.max(0.28, viewportWidth / 1000);
+      }
+
+      elExportCanvas.style.transform = `scale(${scale})`;
+      elScaleWrapper.style.width = `${1000 * scale}px`;
+      elScaleWrapper.style.height = `${naturalHeight * scale}px`;
+      elZoomPercentLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    // Smoothly update single option image transform without full re-render
+    function updatePreviewImageTransform(index) {
+      const item = state.items[index];
+      if (!item) return;
+      const imgEl = elPreviewGrid.querySelector(`img[data-preview-img="${index}"]`);
+      if (imgEl) {
+        const zoom = item.zoom ?? 100;
+        const offsetX = item.offsetX ?? 0;
+        const offsetY = item.offsetY ?? 0;
+        imgEl.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom / 100})`;
+      }
+      const zoomLabel = elOptionsEditorList.querySelector(`[data-zoom-label="${index}"]`);
+      if (zoomLabel) {
+        zoomLabel.textContent = `${item.zoom ?? 100}%`;
+      }
+      const zoomRange = elOptionsEditorList.querySelector(`input[data-zoom-range="${index}"]`);
+      if (zoomRange) {
+        zoomRange.value = item.zoom ?? 100;
+      }
+    }
+
+    // Render Sidebar Option Cards (Draggable + Per-option Zoom/Reset)
+    function renderSidebarOptions() {
+      elItemCountBadge.textContent = `총 ${state.items.length}개`;
+      elOptionsEditorList.innerHTML = '';
+
+      if (state.items.length === 0) {
+        elOptionsEditorList.innerHTML = `
+          <div class="text-center py-8 px-4 bg-gray-50 rounded-2xl border border-dashed border-gray-200 text-xs text-gray-500 leading-relaxed">
+            등록된 옵션이 없습니다.<br/>
+            위에서 <strong>상품명·품번을 입력</strong>하거나 <strong>이미지를 일괄 업로드</strong>하면<br/>
+            1번부터 자동으로 옵션 카드가 생성됩니다.
+          </div>
+        `;
+        return;
+      }
+
+      state.items.forEach((item, index) => {
+        const autoNumber = index + 1;
+        const zoom = item.zoom ?? 100;
+        const card = document.createElement('div');
+        card.className = 'sidebar-item bg-white border border-gray-200 rounded-2xl p-3 shadow-2xs space-y-2.5 transition';
+        card.draggable = true;
+        card.dataset.index = index;
+
+        card.addEventListener('dragstart', (e) => {
+          if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+            e.preventDefault();
+            return;
+          }
+          draggedIndex = index;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        card.addEventListener('dragend', () => {
+          draggedIndex = null;
+          card.classList.remove('dragging');
+          document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('drag-over'));
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedIndex !== null && draggedIndex !== index) {
+            card.classList.add('drag-over');
+          }
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (draggedIndex !== null && draggedIndex !== index) {
+            moveItem(draggedIndex, index);
+          }
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <!-- Drag Handle -->
+            <div class="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-600 shrink-0" title="드래그하여 순서 변경">
+              <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+            </div>
+
+            <!-- Auto Number Badge -->
+            <div class="w-7 h-7 rounded-lg border border-gray-300 bg-gray-50 flex items-center justify-center text-xs font-bold text-gray-700 shrink-0">
+              ${autoNumber}
+            </div>
+
+            <!-- Thumbnail + Replace Image -->
+            <label class="relative w-12 h-12 rounded-xl bg-gray-100 border border-gray-200 overflow-hidden shrink-0 cursor-pointer group flex items-center justify-center" title="클릭하여 이미지 등록/교체">
+              ${item.image
+                ? `<img src="${item.image}" alt="" class="w-full h-full object-contain bg-white" style="transform: scale(${zoom / 100});" />`
+                : `<i data-lucide="image-plus" class="w-4 h-4 text-gray-400"></i>`
+              }
+              <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-[10px] text-white font-semibold">
+                변경
+              </div>
+              <input type="file" accept="image/*" class="hidden single-img-input" data-index="${index}" />
+            </label>
+
+            <!-- Read-only Preview of Mapped Text -->
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-semibold text-gray-800 truncate">
+                ${escapeHTML(item.name || '(상품명 미입력)')}
+              </div>
+              <div class="text-[11px] text-gray-400 truncate mt-0.5">
+                ${escapeHTML(item.sku || '(품번 없음)')}
+              </div>
+            </div>
+
+            <!-- Delete Button -->
+            <button type="button" data-index="${index}" class="btn-delete-item text-gray-300 hover:text-red-500 p-1 rounded-lg hover:bg-red-50 transition shrink-0" title="옵션 삭제">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Per-Option Image Zoom (50% ~ 200%) & Reset -->
+          <div class="pl-6 pt-2 border-t border-gray-100 flex items-center gap-2">
+            <span class="text-[11px] font-medium text-gray-500 shrink-0 flex items-center gap-1">
+              <i data-lucide="zoom-in" class="w-3 h-3 text-gray-400"></i> 배율
+            </span>
+            <button type="button" data-index="${index}" data-delta="-10" class="btn-zoom-step w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 transition" title="축소 (-10%)">-</button>
+            <input type="range" min="50" max="200" step="2" value="${zoom}" data-zoom-range="${index}" data-index="${index}"
+              class="opt-zoom-range flex-1 h-1.5 bg-gray-200 rounded-lg cursor-pointer" />
+            <button type="button" data-index="${index}" data-delta="10" class="btn-zoom-step w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center shrink-0 transition" title="확대 (+10%)">+</button>
+            <span data-zoom-label="${index}" class="text-[11px] font-mono font-semibold text-gray-700 w-10 text-right shrink-0">${zoom}%</span>
+            <button type="button" data-index="${index}" class="btn-zoom-reset text-[10px] text-gray-400 hover:text-gray-900 px-1.5 py-0.5 rounded bg-gray-50 hover:bg-gray-100 border border-gray-200 shrink-0 transition" title="배율 및 위치 초기화">초기화</button>
+          </div>
+        `;
+
+        elOptionsEditorList.appendChild(card);
+      });
+
+      // Zoom range slider
+      document.querySelectorAll('.opt-zoom-range').forEach((slider) => {
+        slider.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.index);
+          if (state.items[idx]) {
+            state.items[idx].zoom = Number(e.target.value);
+            updatePreviewImageTransform(idx);
+          }
+        });
+      });
+
+      // Zoom - / + step buttons
+      document.querySelectorAll('.btn-zoom-step').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.index);
+          const delta = Number(e.currentTarget.dataset.delta);
+          if (state.items[idx]) {
+            const nextZoom = Math.min(200, Math.max(50, (state.items[idx].zoom ?? 100) + delta));
+            state.items[idx].zoom = nextZoom;
+            updatePreviewImageTransform(idx);
+          }
+        });
+      });
+
+      // Zoom & Pan Reset button
+      document.querySelectorAll('.btn-zoom-reset').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.index);
+          if (state.items[idx]) {
+            state.items[idx].zoom = 100;
+            state.items[idx].offsetX = 0;
+            state.items[idx].offsetY = 0;
+            updatePreviewImageTransform(idx);
+          }
+        });
+      });
+
+      // Single image replace
+      document.querySelectorAll('.single-img-input').forEach((input) => {
+        input.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.index);
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.items[idx].image = ev.target.result;
+            state.items[idx].zoom = 100;
+            state.items[idx].offsetX = 0;
+            state.items[idx].offsetY = 0;
+            renderAll();
+            showToast(`${idx + 1}번 옵션 이미지가 등록되었습니다.`);
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      // Delete option card
+      document.querySelectorAll('.btn-delete-item').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.index);
+          state.items.splice(idx, 1);
+          syncItemsToBatchTextareas();
+          renderAll();
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // Render 1000px Preview Canvas
+    function renderPreviewCanvas() {
+      elExportCanvas.style.backgroundColor = state.bgColor;
+
+      // Auto-count subtitle if checked
+      if (state.autoCountSubtitle) {
+        const autoText = `(${state.items.length}종 택1)`;
+        state.subTitle = autoText;
+        elSubTitleInput.value = autoText;
+      }
+
+      // Main Title & Subtitle
+      elPreviewMainTitle.textContent = state.mainTitle || '제목을 입력하세요';
+      elPreviewMainTitle.style.fontSize = `${state.mainTitleSize}px`;
+
+      elPreviewSubTitle.textContent = state.subTitle;
+      elPreviewSubTitle.style.fontSize = `${state.subTitleSize}px`;
+      elPreviewSubTitle.style.display = state.subTitle.trim() ? 'block' : 'none';
+
+      // Grid Items
+      elPreviewGrid.innerHTML = '';
+
+      if (state.items.length === 0) {
+        elPreviewGrid.innerHTML = `
+          <div class="col-span-2 py-28 bg-white/85 rounded-[16px] border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400">
+            <p class="text-[23px] font-semibold text-gray-500">좌측에서 이미지를 일괄 업로드하거나 상품명을 입력해 주세요</p>
+            <p class="text-[16px] mt-2 text-gray-400">가로 1000px 고정 · 옵션 개수에 맞춰 세로 길이가 자동으로 늘어납니다</p>
+          </div>
+        `;
+      } else {
+        state.items.forEach((item, index) => {
+          const autoNumber = index + 1;
+          const zoom = item.zoom ?? 100;
+          const offsetX = item.offsetX ?? 0;
+          const offsetY = item.offsetY ?? 0;
+
+          const cardEl = document.createElement('div');
+          cardEl.className = 'drag-item flex flex-col';
+          cardEl.dataset.index = index;
+
+          const imgFitClass = state.imageFit === 'cover' ? 'object-cover' : 'object-contain';
+
+          cardEl.innerHTML = `
+            <!-- White Rounded Image Box (1:1 Square, 412px × 412px) -->
+            <div class="preview-img-box w-full aspect-square bg-white rounded-[16px] overflow-hidden flex items-center justify-center relative group cursor-move" title="마우스 휠: 확대/축소 · 드래그: 위치 이동">
+              ${item.image
+                ? `<img src="${item.image}" data-preview-img="${index}" alt="${escapeHTML(item.name)}"
+                     draggable="false"
+                     class="w-full h-full ${imgFitClass} select-none pointer-events-none transition-transform duration-75"
+                     style="transform: translate(${offsetX}px, ${offsetY}px) scale(${zoom / 100});" />`
+                : `<div class="text-gray-300 text-[18px] font-medium">이미지 없음</div>`
+              }
+              <!-- Zoom badge on hover -->
+              <div class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/55 text-white text-[13px] font-mono opacity-0 group-hover:opacity-100 transition pointer-events-none">
+                ${zoom}%
+              </div>
+            </div>
+
+            <!-- Caption Area: Left Rounded Number Box + Right-aligned 2-line Text + Bottom Divider -->
+            <div class="card-drag-handle mt-[18px] pb-[18px] border-b border-[#dcdcdc] flex items-center justify-between gap-4 min-h-[72px] cursor-grab active:cursor-grabbing" title="하단 영역을 드래그하여 카드 순서 변경">
+              <!-- Option Number Badge (44px × 40px, border 1.5px solid #999999, radius 8px) -->
+              <div class="w-[44px] h-[40px] rounded-[8px] border-[1.5px] border-[#999999] bg-transparent flex items-center justify-center shrink-0">
+                <span class="text-[22px] font-medium text-[#444444] leading-none tracking-tight">
+                  ${autoNumber}
+                </span>
+              </div>
+
+              <!-- Option Name & SKU (Right Aligned) -->
+              <div class="text-right flex-1 min-w-0">
+                <div class="text-[20px] font-medium text-[#333333] leading-[1.35] tracking-[-0.02em] break-keep">
+                  ${escapeHTML(item.name || '옵션 상품명')}
+                </div>
+                ${item.sku ? `
+                  <div class="text-[17px] font-normal text-[#666666] leading-[1.35] tracking-[-0.01em] mt-[3px]">
+                    ${escapeHTML(item.sku)}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+
+          // Interactive Pan & Wheel Zoom inside preview image box
+          const imgBox = cardEl.querySelector('.preview-img-box');
+          if (item.image && imgBox) {
+            imgBox.addEventListener('wheel', (e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 5 : -5;
+              const nextZoom = Math.min(200, Math.max(50, (item.zoom ?? 100) + delta));
+              item.zoom = nextZoom;
+              updatePreviewImageTransform(index);
+              const badge = imgBox.querySelector('div');
+              if (badge) badge.textContent = `${nextZoom}%`;
+            }, { passive: false });
+
+            let isPanning = false;
+            let startX = 0;
+            let startY = 0;
+            let initOffsetX = 0;
+            let initOffsetY = 0;
+
+            imgBox.addEventListener('mousedown', (e) => {
+              if (e.button !== 0) return;
+              isPanning = true;
+              startX = e.clientX;
+              startY = e.clientY;
+              initOffsetX = item.offsetX ?? 0;
+              initOffsetY = item.offsetY ?? 0;
+              e.stopPropagation();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+              if (!isPanning) return;
+              const currentScale = parseFloat(elExportCanvas.style.transform.replace(/[^0-9.]/g, '')) || 1;
+              const dx = (e.clientX - startX) / currentScale;
+              const dy = (e.clientY - startY) / currentScale;
+              item.offsetX = Math.round(initOffsetX + dx);
+              item.offsetY = Math.round(initOffsetY + dy);
+              updatePreviewImageTransform(index);
+            });
+
+            window.addEventListener('mouseup', () => {
+              isPanning = false;
+            });
+          }
+
+          // Card Reorder via Bottom Caption Area Dragging
+          const captionHandle = cardEl.querySelector('.card-drag-handle');
+          captionHandle.draggable = true;
+          captionHandle.addEventListener('dragstart', (e) => {
+            draggedIndex = index;
+            cardEl.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          captionHandle.addEventListener('dragend', () => {
+            draggedIndex = null;
+            cardEl.classList.remove('dragging');
+            document.querySelectorAll('.drag-item').forEach(el => el.classList.remove('drag-over'));
+          });
+
+          cardEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (draggedIndex !== null && draggedIndex !== index) {
+              cardEl.classList.add('drag-over');
+            }
+          });
+          cardEl.addEventListener('dragleave', () => {
+            cardEl.classList.remove('drag-over');
+          });
+          cardEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            cardEl.classList.remove('drag-over');
+            if (draggedIndex !== null && draggedIndex !== index) {
+              moveItem(draggedIndex, index);
+            }
+          });
+
+          elPreviewGrid.appendChild(cardEl);
+        });
+      }
+
+      // Footer
+      elPreviewFooter.style.display = state.showFooter ? 'block' : 'none';
+      elPreviewFooterMain.textContent = state.footerMain;
+      elPreviewFooterSub.textContent = state.footerSub;
+
+      updateCanvasScale();
+    }
+
+    function renderAll() {
+      renderSidebarOptions();
+      renderPreviewCanvas();
+    }
+
+    // Bulk Image Upload Handler (Fills empty slots first, then appends new ones)
+    function handleBulkFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) {
+        showToast('이미지 파일만 업로드할 수 있습니다.', 'error');
+        return;
+      }
+
+      // Natural sort by filename (e.g., 1.jpg, 2.jpg, 10.jpg)
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+      let loadedCount = 0;
+      const results = new Array(files.length);
+
+      files.forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          results[i] = ev.target.result;
+          loadedCount++;
+          if (loadedCount === files.length) {
+            let fileCursor = 0;
+            // Fill existing slots without images first (e.g. if user pasted text first)
+            for (let idx = 0; idx < state.items.length && fileCursor < results.length; idx++) {
+              if (!state.items[idx].image) {
+                state.items[idx].image = results[fileCursor++];
+                state.items[idx].zoom = 100;
+                state.items[idx].offsetX = 0;
+                state.items[idx].offsetY = 0;
+              }
+            }
+            // Append remaining images as new option cards
+            while (fileCursor < results.length) {
+              state.items.push({
+                id: `opt-${Date.now()}-${fileCursor}-${Math.random().toString(36).slice(2, 6)}`,
+                image: results[fileCursor++],
+                name: '',
+                sku: '',
+                zoom: 100,
+                offsetX: 0,
+                offsetY: 0
+              });
+            }
+            renderAll();
+            showToast(`${files.length}개의 옵션 이미지가 등록되었습니다.`, 'success');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Helper: Draw rounded rectangle path on 2D Canvas
+    function drawRoundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Helper: Load HTMLImageElement safely
+    function loadImageElement(src) {
+      return new Promise((resolve) => {
+        if (!src) {
+          resolve(null);
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    // Helper: Wrap Korean/English text cleanly within maxWidth
+    function wrapTextLines(ctx, text, maxWidth) {
+      if (!text) return [];
+      const words = text.split(' ');
+      const lines = [];
+      let currentLine = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = currentLine ? `${currentLine} ${words[i]}` : words[i];
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) lines.push(currentLine);
+          if (ctx.measureText(words[i]).width > maxWidth) {
+            let chunk = '';
+            for (const ch of words[i]) {
+              if (ctx.measureText(chunk + ch).width <= maxWidth) {
+                chunk += ch;
+              } else {
+                lines.push(chunk);
+                chunk = ch;
+              }
+            }
+            currentLine = chunk;
+          } else {
+            currentLine = words[i];
+          }
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+      return lines;
+    }
+
+    /**
+     * Precision Pure HTML5 Canvas 2D Exporter (Exact 1000px width, Dynamic Height)
+     * - Draws 1:1 square rounded cards (412px × 412px) with exact zoom & pan clipping
+     * - Centers option numbers (1, 2, 3...) inside the 44px × 40px rounded box using
+     *   actualBoundingBoxAscent & actualBoundingBoxDescent metrics for zero vertical drift
+     */
+    async function exportDetailImage(format = 'jpeg') {
+      if (state.items.length === 0) {
+        showToast('저장할 옵션이 없습니다. 이미지를 등록하거나 상품명을 입력해 주세요.', 'error');
+        return;
+      }
+
+      const btn = format === 'jpeg' ? document.getElementById('btn-download-jpg') : document.getElementById('btn-download-png');
+      const originalHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full"></span><span>생성 중...</span>`;
+
+      try {
+        await document.fonts.ready;
+
+        // Preload all option images
+        const loadedImages = await Promise.all(state.items.map(item => loadImageElement(item.image)));
+
+        // Layout constants matching 1000px preview 1:1
+        const CANVAS_W = 1000;
+        const PAD_TOP = 96;
+        const PAD_X = 70;
+        const PAD_BOTTOM = 84;
+        const COL_GAP = 36;
+        const ROW_GAP = 44;
+        const CARD_W = (CANVAS_W - PAD_X * 2 - COL_GAP) / 2; // 412px
+        const IMG_BOX_SIZE = CARD_W; // 412px × 412px
+        const IMG_RADIUS = 16;
+        const CAPTION_MARGIN_TOP = 18;
+        const CAPTION_MIN_H = 72;
+        const CAPTION_PAD_BOTTOM = 18;
+        const NUM_BOX_W = 44;
+        const NUM_BOX_H = 40;
+        const NUM_BOX_RADIUS = 8;
+
+        const measureCanvas = document.createElement('canvas');
+        const mCtx = measureCanvas.getContext('2d');
+
+        // 1. Measure Header Height
+        let curY = PAD_TOP;
+        const mainTitleText = state.mainTitle || '제목을 입력하세요';
+        mCtx.font = `700 ${state.mainTitleSize}px Pretendard, sans-serif`;
+        const mainTitleLines = wrapTextLines(mCtx, mainTitleText, CANVAS_W - PAD_X * 2);
+        const mainLineHeight = Math.round(state.mainTitleSize * 1.28);
+        curY += mainTitleLines.length * mainLineHeight;
+
+        const hasSubTitle = state.subTitle && state.subTitle.trim().length > 0;
+        let subTitleLines = [];
+        const subLineHeight = Math.round(state.subTitleSize * 1.35);
+        if (hasSubTitle) {
+          curY += 10;
+          mCtx.font = `500 ${state.subTitleSize}px Pretendard, sans-serif`;
+          subTitleLines = wrapTextLines(mCtx, state.subTitle, CANVAS_W - PAD_X * 2);
+          curY += subTitleLines.length * subLineHeight;
+        }
+
+        curY += 64; // Header bottom margin
+
+        // 2. Measure Grid Rows
+        const rowCount = Math.ceil(state.items.length / 2);
+        const rowMetrics = [];
+        const textMaxW = CARD_W - NUM_BOX_W - 16;
+
+        for (let r = 0; r < rowCount; r++) {
+          let maxRowCaptionH = CAPTION_MIN_H;
+          const rowItemsMeta = [];
+
+          for (let c = 0; c < 2; c++) {
+            const idx = r * 2 + c;
+            if (idx >= state.items.length) break;
+            const item = state.items[idx];
+
+            mCtx.font = `500 20px Pretendard, sans-serif`;
+            const nameLines = wrapTextLines(mCtx, item.name || '옵션 상품명', textMaxW);
+            mCtx.font = `400 17px Pretendard, sans-serif`;
+            const skuLines = item.sku ? wrapTextLines(mCtx, item.sku, textMaxW) : [];
+
+            const textBlockH = nameLines.length * 27 + (skuLines.length > 0 ? 3 + skuLines.length * 23 : 0);
+            const captionContentH = Math.max(NUM_BOX_H, textBlockH);
+            const totalCaptionH = Math.max(CAPTION_MIN_H, captionContentH + CAPTION_PAD_BOTTOM);
+            if (totalCaptionH > maxRowCaptionH) {
+              maxRowCaptionH = totalCaptionH;
+            }
+            rowItemsMeta.push({ idx, nameLines, skuLines, textBlockH });
+          }
+
+          rowMetrics.push({
+            y: curY,
+            captionH: maxRowCaptionH,
+            items: rowItemsMeta
+          });
+
+          curY += IMG_BOX_SIZE + CAPTION_MARGIN_TOP + maxRowCaptionH;
+          if (r < rowCount - 1) {
+            curY += ROW_GAP;
+          }
+        }
+
+        // 3. Measure Footer Height
+        if (state.showFooter) {
+          curY += 84;
+          if (state.footerMain.trim()) curY += 38;
+          if (state.footerSub.trim()) curY += 18;
+        }
+        curY += PAD_BOTTOM;
+
+        const TOTAL_H = Math.round(curY);
+
+        // Create actual export canvas (exact 1000px width)
+        const canvas = document.createElement('canvas');
+        canvas.width = CANVAS_W;
+        canvas.height = TOTAL_H;
+        const ctx = canvas.getContext('2d');
+
+        // Fill Background
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, CANVAS_W, TOTAL_H);
+
+        // Draw Main Title
+        let drawY = PAD_TOP;
+        ctx.fillStyle = '#333333';
+        ctx.font = `700 ${state.mainTitleSize}px Pretendard, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        mainTitleLines.forEach((line) => {
+          ctx.fillText(line, CANVAS_W / 2, drawY + mainLineHeight / 2);
+          drawY += mainLineHeight;
+        });
+
+        // Draw Subtitle
+        if (hasSubTitle) {
+          drawY += 10;
+          ctx.fillStyle = '#444444';
+          ctx.font = `500 ${state.subTitleSize}px Pretendard, sans-serif`;
+          subTitleLines.forEach((line) => {
+            ctx.fillText(line, CANVAS_W / 2, drawY + subLineHeight / 2);
+            drawY += subLineHeight;
+          });
+        }
+
+        // Draw Grid Cards
+        rowMetrics.forEach((row) => {
+          row.items.forEach((meta, colIdx) => {
+            const item = state.items[meta.idx];
+            const img = loadedImages[meta.idx];
+            const cardX = PAD_X + colIdx * (CARD_W + COL_GAP);
+            const cardY = row.y;
+
+            // White Rounded Image Box (412px × 412px)
+            ctx.save();
+            drawRoundRect(ctx, cardX, cardY, IMG_BOX_SIZE, IMG_BOX_SIZE, IMG_RADIUS);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.clip();
+
+            // Draw Option Image with exact zoom & pan offset
+            if (img && img.width > 0 && img.height > 0) {
+              const zoomFactor = (item.zoom ?? 100) / 100;
+              const offsetX = item.offsetX ?? 0;
+              const offsetY = item.offsetY ?? 0;
+
+              let baseW, baseH;
+              const imgRatio = img.width / img.height;
+              if (state.imageFit === 'cover') {
+                if (imgRatio > 1) {
+                  baseH = IMG_BOX_SIZE;
+                  baseW = IMG_BOX_SIZE * imgRatio;
+                } else {
+                  baseW = IMG_BOX_SIZE;
+                  baseH = IMG_BOX_SIZE / imgRatio;
+                }
+              } else {
+                // contain
+                if (imgRatio > 1) {
+                  baseW = IMG_BOX_SIZE;
+                  baseH = IMG_BOX_SIZE / imgRatio;
+                } else {
+                  baseH = IMG_BOX_SIZE;
+                  baseW = IMG_BOX_SIZE * imgRatio;
+                }
+              }
+
+              const finalW = baseW * zoomFactor;
+              const finalH = baseH * zoomFactor;
+              const centerX = cardX + IMG_BOX_SIZE / 2 + offsetX;
+              const centerY = cardY + IMG_BOX_SIZE / 2 + offsetY;
+
+              ctx.drawImage(img, centerX - finalW / 2, centerY - finalH / 2, finalW, finalH);
+            }
+            ctx.restore();
+
+            // Caption Area Coordinates
+            const capTopY = cardY + IMG_BOX_SIZE + CAPTION_MARGIN_TOP;
+            const capContentAreaH = row.captionH - CAPTION_PAD_BOTTOM;
+            const capCenterY = capTopY + capContentAreaH / 2;
+
+            // Left Rounded Number Box (44px × 40px)
+            const numBoxX = cardX;
+            const numBoxY = capCenterY - NUM_BOX_H / 2;
+            ctx.save();
+            drawRoundRect(ctx, numBoxX, numBoxY, NUM_BOX_W, NUM_BOX_H, NUM_BOX_RADIUS);
+            ctx.strokeStyle = '#999999';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Dead-Center Option Number with Optical Bounding-Box Vertical Correction
+            const numStr = String(meta.idx + 1);
+            ctx.fillStyle = '#444444';
+            ctx.font = `500 22px Pretendard, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            const metrics = ctx.measureText(numStr);
+            const ascent = metrics.actualBoundingBoxAscent || 16;
+            const descent = metrics.actualBoundingBoxDescent || 0;
+            const numCenterX = numBoxX + NUM_BOX_W / 2;
+            const numBaselineY = numBoxY + NUM_BOX_H / 2 + (ascent - descent) / 2;
+            ctx.fillText(numStr, numCenterX, numBaselineY);
+            ctx.restore();
+
+            // Right-aligned Option Name (20px) & SKU (17px)
+            const textRightX = cardX + CARD_W;
+            let textCurY = capCenterY - meta.textBlockH / 2;
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#333333';
+            ctx.font = `500 20px Pretendard, sans-serif`;
+            meta.nameLines.forEach((line) => {
+              ctx.fillText(line, textRightX, textCurY + 13.5);
+              textCurY += 27;
+            });
+
+            if (meta.skuLines.length > 0) {
+              textCurY += 3;
+              ctx.fillStyle = '#666666';
+              ctx.font = `400 17px Pretendard, sans-serif`;
+              meta.skuLines.forEach((line) => {
+                ctx.fillText(line, textRightX, textCurY + 11.5);
+                textCurY += 23;
+              });
+            }
+
+            // Bottom Thin Divider Line
+            const dividerY = capTopY + row.captionH;
+            ctx.beginPath();
+            ctx.moveTo(cardX, dividerY);
+            ctx.lineTo(cardX + CARD_W, dividerY);
+            ctx.strokeStyle = '#dcdcdc';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          });
+        });
+
+        // Draw Footer Brand Logo
+        if (state.showFooter) {
+          let footerY = TOTAL_H - PAD_BOTTOM;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+
+          if (state.footerSub.trim()) {
+            ctx.fillStyle = '#969696';
+            ctx.font = `600 13px "Cormorant Garamond", Georgia, serif`;
+            ctx.fillText(state.footerSub, CANVAS_W / 2, footerY);
+            footerY -= 22;
+          }
+          if (state.footerMain.trim()) {
+            ctx.fillStyle = '#888888';
+            ctx.font = `600 38px "Cormorant Garamond", Georgia, serif`;
+            ctx.fillText(state.footerMain, CANVAS_W / 2, footerY);
+          }
+        }
+
+        // Trigger File Download
+        const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+        const ext = format === 'png' ? 'png' : 'jpg';
+        const dataURL = canvas.toDataURL(mimeType, 0.96);
+
+        const safeTitle = (state.mainTitle || '묶음옵션_상세페이지')
+          .replace(/[\\/:*?"<>|]/g, '')
+          .trim()
+          .slice(0, 40);
+
+        const link = document.createElement('a');
+        link.download = `${safeTitle}_1000px.${ext}`;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast(`가로 1000px × 세로 ${TOTAL_H}px ${ext.toUpperCase()} 저장 완료!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('이미지 생성 중 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        lucide.createIcons();
+      }
+    }
+
+    // Event Listeners Setup
+    function initEvents() {
+      // Main Title & Size sync
+      elMainTitleInput.addEventListener('input', (e) => {
+        state.mainTitle = e.target.value;
+        renderPreviewCanvas();
+      });
+      elMainSizeRange.addEventListener('input', (e) => {
+        state.mainTitleSize = Number(e.target.value);
+        elMainSizeNum.value = state.mainTitleSize;
+        renderPreviewCanvas();
+      });
+      elMainSizeNum.addEventListener('input', (e) => {
+        const val = Math.min(96, Math.max(12, Number(e.target.value) || 44));
+        state.mainTitleSize = val;
+        elMainSizeRange.value = val;
+        renderPreviewCanvas();
+      });
+
+      // Subtitle & Size sync
+      elSubTitleInput.addEventListener('input', (e) => {
+        state.subTitle = e.target.value;
+        if (state.autoCountSubtitle) {
+          state.autoCountSubtitle = false;
+          elChkAutoCount.checked = false;
+        }
+        renderPreviewCanvas();
+      });
+      elSubSizeRange.addEventListener('input', (e) => {
+        state.subTitleSize = Number(e.target.value);
+        elSubSizeNum.value = state.subTitleSize;
+        renderPreviewCanvas();
+      });
+      elSubSizeNum.addEventListener('input', (e) => {
+        const val = Math.min(72, Math.max(12, Number(e.target.value) || 33));
+        state.subTitleSize = val;
+        elSubSizeRange.value = val;
+        renderPreviewCanvas();
+      });
+      elChkAutoCount.addEventListener('change', (e) => {
+        state.autoCountSubtitle = e.target.checked;
+        renderPreviewCanvas();
+      });
+
+      // Batch Textareas (Enter-separated Option Names & SKUs)
+      elTextareaNames.addEventListener('input', syncBatchTextsToItems);
+      elTextareaSkus.addEventListener('input', syncBatchTextsToItems);
+
+      // Bulk Upload Click & Drag/Drop
+      elBulkDropzone.addEventListener('click', () => elBulkFileInput.click());
+      elBulkFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+          handleBulkFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      elBulkDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        elBulkDropzone.classList.add('border-gray-900', 'bg-gray-100');
+      });
+      elBulkDropzone.addEventListener('dragleave', () => {
+        elBulkDropzone.classList.remove('border-gray-900', 'bg-gray-100');
+      });
+      elBulkDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        elBulkDropzone.classList.remove('border-gray-900', 'bg-gray-100');
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleBulkFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Add empty option slot
+      document.getElementById('btn-add-empty').addEventListener('click', () => {
+        state.items.push({
+          id: `opt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          image: '',
+          name: '',
+          sku: '',
+          zoom: 100,
+          offsetX: 0,
+          offsetY: 0,
+          userCreatedEmpty: true
+        });
+        renderAll();
+        showToast('빈 옵션 슬롯이 추가되었습니다.');
+      });
+
+      // Reset all
+      document.getElementById('btn-reset-all').addEventListener('click', async () => {
+        const ok = await showConfirm('전체 초기화', '등록된 이미지와 상품명·품번 목록을 모두 비우고 처음 상태로 되돌릴까요?');
+        if (ok) {
+          state.items = [];
+          elTextareaNames.value = '';
+          elTextareaSkus.value = '';
+          elNameLineCount.textContent = '0줄';
+          elSkuLineCount.textContent = '0줄';
+          renderAll();
+          showToast('초기화되었습니다.');
+        }
+      });
+
+      // Background color & presets
+      elInputBgColor.addEventListener('input', (e) => {
+        state.bgColor = e.target.value;
+        renderPreviewCanvas();
+      });
+      document.querySelectorAll('.bg-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.bgColor = btn.dataset.bg;
+          elInputBgColor.value = state.bgColor;
+          renderPreviewCanvas();
+        });
+      });
+
+      // Image Fit
+      elSelectImgFit.addEventListener('change', (e) => {
+        state.imageFit = e.target.value;
+        renderPreviewCanvas();
+      });
+
+      // Footer controls
+      elChkShowFooter.addEventListener('change', (e) => {
+        state.showFooter = e.target.checked;
+        elFooterInputsWrap.style.opacity = state.showFooter ? '1' : '0.4';
+        renderPreviewCanvas();
+      });
+      elInputFooterMain.addEventListener('input', (e) => {
+        state.footerMain = e.target.value;
+        renderPreviewCanvas();
+      });
+      elInputFooterSub.addEventListener('input', (e) => {
+        state.footerSub = e.target.value;
+        renderPreviewCanvas();
+      });
+
+      // Zoom controls
+      document.getElementById('btn-zoom-fit').addEventListener('click', () => {
+        state.zoomMode = 'fit';
+        updateCanvasScale();
+      });
+      document.getElementById('btn-zoom-100').addEventListener('click', () => {
+        state.zoomMode = '100';
+        updateCanvasScale();
+      });
+
+      // Export buttons
+      document.getElementById('btn-download-jpg').addEventListener('click', () => exportDetailImage('jpeg'));
+      document.getElementById('btn-download-png').addEventListener('click', () => exportDetailImage('png'));
+
+      window.addEventListener('resize', updateCanvasScale);
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      renderAll();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
